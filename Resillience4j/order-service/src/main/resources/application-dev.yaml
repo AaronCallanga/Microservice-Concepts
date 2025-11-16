@@ -4,3 +4,31 @@ server:
 service:
   url:
     product-service: http://localhost:8081
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      productService:
+        registerHealthIndicator: true
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10          # evaluates last 10 calls
+        minimumNumberOfCalls: 5        # start tracking the request after 5 call
+        permittedNumberOfCallsInHalfOpenState: 3  # start letting call get in in half-open
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 10s   # after 10 seconds → half-open\
+        failureRateThreshold: 50       # if 50% calls fail → open
+        slowCallDurationThreshold: 2s  # if takes longer than 2 seconds, considered "slow" call
+        slowCallRateThreshold: 70      # 70% slow → open
+        eventConsumerBufferSize: 10    # size of buffer that stores events for monitoring only not the sliding window itself
+
+management:
+  endpoint:
+    health:
+      show-details: always
+  endpoints:
+    web:
+      exposure:
+        include: health
+  health:
+    circuitbreakers:
+      enabled: true
