@@ -15,7 +15,6 @@ public class OrderController {
         this.orderService = orderService;
     }
 
-
     @GetMapping
     public String getOrders() {
         return orderService.getOrder();
