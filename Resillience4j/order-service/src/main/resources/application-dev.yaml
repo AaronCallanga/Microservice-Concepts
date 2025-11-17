@@ -68,10 +68,6 @@ resilience4j:
         timeout-duration: 5s
         cancel-running-future: true
 
-
-
-
-
 management:
   endpoint:
     health:
