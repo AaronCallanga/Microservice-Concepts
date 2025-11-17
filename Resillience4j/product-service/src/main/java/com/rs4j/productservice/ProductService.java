@@ -5,6 +5,13 @@ import org.springframework.stereotype.Service;
 @Service
 public class ProductService {
     public String getProduct() {
-        return "Soap";
+        throw new RuntimeException();
+//        try {
+//
+//            //Thread.sleep(5000);
+//        } catch (Exception e) {
+//            System.out.println(e.getMessage());
+//        }
+//        return "Soap";
     }
 }

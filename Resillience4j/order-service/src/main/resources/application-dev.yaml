@@ -6,20 +6,64 @@ service:
     product-service: http://localhost:8081
 
 resilience4j:
-  circuitbreaker:
+  timelimiter:
+    time-limiter-aspect-order:
     instances:
       productService:
-        registerHealthIndicator: true
-        slidingWindowType: COUNT_BASED
-        slidingWindowSize: 10          # evaluates last 10 calls
-        minimumNumberOfCalls: 5        # start tracking the request after 5 call
-        permittedNumberOfCallsInHalfOpenState: 3  # start letting call get in in half-open
-        automaticTransitionFromOpenToHalfOpenEnabled: true
-        waitDurationInOpenState: 10s   # after 10 seconds → half-open\
-        failureRateThreshold: 50       # if 50% calls fail → open
-        slowCallDurationThreshold: 2s  # if takes longer than 2 seconds, considered "slow" call
-        slowCallRateThreshold: 70      # 70% slow → open
-        eventConsumerBufferSize: 10    # size of buffer that stores events for monitoring only not the sliding window itself
+        timeout-duration: 2s
+        cancel-running-future: true
+
+
+  retry:
+    retry-aspect-order: 2
+    instances:
+      productService:
+        max-attempts: 3                     # max number of retry calls to the method
+        wait-duration: 1s                   # time to wait before retrying (per retry)
+        exponential-backoff-multiplier: 2   # multiply the wait duration by 2 (2,4,6...)
+        exponential-max-wait-duration: 5s   # wait no more than 5s total between retries, maximum delay is 5s (2,4,5,5,5...)
+        enable-exponential-backoff: true    # make retry wait longer, increases the wait duration with each subsequent attempt
+        fail-after-max-attempts: false      # If true, retries end with MaxRetriesExceededException. If false, it will throw the last exception.
+        enable-randomized-wait: true        # add jitter/randomness to prevent thundering herd (all clients retry at the same time)
+        randomized-wait-factor: 0.5         # + or - the base wait-duration by the factor value. 2s ± 50%  →  between 1-3 seconds
+        retry-exceptions:
+          - org.springframework.web.client.HttpServerErrorException
+          - org.springframework.web.client.HttpClientErrorException
+          - org.springframework.web.client.ResourceAccessException    # Exception rest-template throws (connection errors)
+          - java.io.IOException
+        ignore-exceptions:
+          - java.lang.IllegalArgumentException
+
+  circuitbreaker:
+    circuit-breaker-aspect-order: 1
+    instances:
+      productService:
+        base-config: default
+    configs:
+      default:
+        register-health-indicator: true
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10          # evaluates last 10 calls
+        minimum-number-of-calls: 5        # start tracking the request after 5 call
+        permitted-number-of-calls-in-half-open-state: 3  # start letting call  in half-open
+        automatic-transition-from-open-to-half-open-enabled: true
+        wait-duration-in-open-state: 10s   # after 10 seconds → half-open\
+        failure-rate-threshold: 50       # if 50% calls fail → open
+        slow-call-duration-threshold: 2s  # if takes longer than 2 seconds, considered "slow" call
+        slow-call-rate-threshold: 70      # 70% slow → open
+        event-consumer-buffer-size: 10    # size of buffer that stores events for monitoring only not the sliding window itself
+
+  ratelimiter:
+    instances:
+      productService:
+        limit-for-period: 10
+        limit-refresh-period: 1s
+        timeout-duration: 2
+        register-health-indicator: true
+        event-consumer-buffer-size: 100
+
+
+
 
 management:
   endpoint:
