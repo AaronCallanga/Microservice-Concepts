@@ -7,15 +7,15 @@ service:
 
 resilience4j:
   timelimiter:
-    time-limiter-aspect-order:
+    time-limiter-aspect-order: 2
     instances:
       productService:
-        timeout-duration: 2s
+        timeout-duration: 5s
         cancel-running-future: true
 
 
   retry:
-    retry-aspect-order: 2
+    retry-aspect-order: 3
     instances:
       productService:
         max-attempts: 3                     # max number of retry calls to the method

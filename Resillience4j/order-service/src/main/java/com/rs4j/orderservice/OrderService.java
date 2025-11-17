@@ -12,6 +12,7 @@ import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.concurrent.CompletableFuture;
 
 @Service
 public class OrderService {
@@ -25,22 +26,52 @@ public class OrderService {
         this.restTemplate = restTemplate;
     }
 
+//    @TimeLimiter(name = "productService", fallbackMethod = "fallbackTimelimiter")
+//    @Retry(name = "productService", fallbackMethod = "fallbackRetry")
+//    @CircuitBreaker(name = "productService", fallbackMethod = "fallbackCB")
+//    public String getOrder() {
+//        log.info("Calling productService: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+//        String s = restTemplate.getForObject(productServiceUrl + "/products", String.class);
+//        return "Orders: " + s;
+//    }
+//
+//    public String fallbackCB(Throwable ex) {
+//        log.error("Circuit Breaker Open! Falling back to CB method.", ex);
+//        return "Fallback CB";
+//    }
+//
+//    public String fallbackRetry(Throwable ex) {
+//        log.error("Retry exhausted all attempts. Falling back to Retry method.", ex);
+//        return "Fallback Retry";
+//    }
+//
+//    public String fallbackTimelimiter(Throwable ex) {
+//        log.error("Timelimiter waited too long. Falling back to Timelimiter method.", ex);
+//        return "Fallback Timelimiter";
+//    }
+
+    @TimeLimiter(name = "productService", fallbackMethod = "fallbackTimelimiter")
     @Retry(name = "productService", fallbackMethod = "fallbackRetry")
     @CircuitBreaker(name = "productService", fallbackMethod = "fallbackCB")
-    public String getOrder() {
-        log.info("Calling productService: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
-        String s = restTemplate.getForObject(productServiceUrl + "/products", String.class);
-        return "Orders: " + s;
+    public CompletableFuture<String> getOrder() {
+        log.info("Calling productService");
+
+        return CompletableFuture.supplyAsync(() -> {
+            String s = restTemplate.getForObject(productServiceUrl + "/products", String.class);
+            return "Orders: " + s;
+        });
     }
 
-    public String fallbackCB(Throwable ex) {
-        log.error("Circuit Breaker Open! Falling back to CB method.", ex);
-        return "Fallback CB";
+    public CompletableFuture<String> fallbackTimelimiter(Throwable ex) {
+        return CompletableFuture.completedFuture("Fallback Timelimiter");
     }
 
-    public String fallbackRetry(Throwable ex) {
-        log.error("Retry exhausted all attempts. Falling back to Retry method.", ex);
-        return "Fallback Retry";
+    public CompletableFuture<String> fallbackRetry(Throwable ex) {
+        return CompletableFuture.completedFuture("Fallback Retry");
+    }
+
+    public CompletableFuture<String> fallbackCB(Throwable ex) {
+        return CompletableFuture.completedFuture("Fallback CircuitBreaker");
     }
 }
 
