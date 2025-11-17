@@ -6,13 +6,6 @@ service:
     product-service: http://localhost:8081
 
 resilience4j:
-  timelimiter:
-    time-limiter-aspect-order: 1
-    instances:
-      productService:
-        timeout-duration: 5s
-        cancel-running-future: true
-
   retry:
     retry-aspect-order: 4
     instances:
@@ -61,6 +54,19 @@ resilience4j:
         limit-refresh-period: 1s          # refill the bucket per second
         timeout-duration: 500ms           # time that the request will wait for the token to be available, otherwise -> fallback
         event-consumer-buffer-size: 100   # maximum number of events stored for consumption (metrics, logging).
+
+  bulkhead:
+    instances:
+      productService:
+        max-concurrent-calls: 5          # max parallel calls
+        max-wait-duration: 500ms         # for ThreadPool bulkhead, request goes to thread pool and wait
+
+  timelimiter:
+    time-limiter-aspect-order: 1
+    instances:
+      productService:
+        timeout-duration: 5s
+        cancel-running-future: true
 
 
 

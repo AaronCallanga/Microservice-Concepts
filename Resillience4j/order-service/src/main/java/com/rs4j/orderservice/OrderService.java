@@ -1,5 +1,6 @@
 package com.rs4j.orderservice;
 
+import io.github.resilience4j.bulkhead.annotation.Bulkhead;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import io.github.resilience4j.retry.annotation.Retry;
@@ -54,6 +55,7 @@ public class OrderService {
     @Retry(name = "productService", fallbackMethod = "fallbackRetry")
     @CircuitBreaker(name = "productService", fallbackMethod = "fallbackCB")
     @RateLimiter(name = "productService", fallbackMethod = "fallbackRateLimiter")
+    @Bulkhead(name = "productService", fallbackMethod = "fallbackBulkhead", type = Bulkhead.Type.THREADPOOL)
     @TimeLimiter(name = "productService", fallbackMethod = "fallbackTimelimiter")
     public CompletableFuture<String> getOrder() {
         log.info("Calling productService");
@@ -81,6 +83,10 @@ public class OrderService {
 
     public CompletableFuture<String> fallbackRateLimiter(Throwable ex) {
         log.error("Rate Limiter's token all gone! Falling back to RateLimiter method.", ex);
+        return CompletableFuture.completedFuture("Fallback RateLimiter");
+    }
+    public CompletableFuture<String> fallbackBulkhead(Throwable ex) {
+        log.error("Bulkhead limit reached! Falling back to Bulkhead method.", ex);
         return CompletableFuture.completedFuture("Fallback RateLimiter");
     }
 }
