@@ -50,9 +50,11 @@ public class OrderService {
 //        return "Fallback Timelimiter";
 //    }
 
-    @TimeLimiter(name = "productService", fallbackMethod = "fallbackTimelimiter")
+
     @Retry(name = "productService", fallbackMethod = "fallbackRetry")
     @CircuitBreaker(name = "productService", fallbackMethod = "fallbackCB")
+    @RateLimiter(name = "productService", fallbackMethod = "fallbackRateLimiter")
+    @TimeLimiter(name = "productService", fallbackMethod = "fallbackTimelimiter")
     public CompletableFuture<String> getOrder() {
         log.info("Calling productService");
 
@@ -63,15 +65,23 @@ public class OrderService {
     }
 
     public CompletableFuture<String> fallbackTimelimiter(Throwable ex) {
+        log.error("Timelimiter waited too long. Falling back to Timelimiter method.", ex);
         return CompletableFuture.completedFuture("Fallback Timelimiter");
     }
 
     public CompletableFuture<String> fallbackRetry(Throwable ex) {
+        log.error("Retry exhausted all attempts. Falling back to Retry method.", ex);
         return CompletableFuture.completedFuture("Fallback Retry");
     }
 
     public CompletableFuture<String> fallbackCB(Throwable ex) {
+        log.error("Circuit Breaker Open! Falling back to CB method.", ex);
         return CompletableFuture.completedFuture("Fallback CircuitBreaker");
+    }
+
+    public CompletableFuture<String> fallbackRateLimiter(Throwable ex) {
+        log.error("Rate Limiter's token all gone! Falling back to RateLimiter method.", ex);
+        return CompletableFuture.completedFuture("Fallback RateLimiter");
     }
 }
 

@@ -7,15 +7,14 @@ service:
 
 resilience4j:
   timelimiter:
-    time-limiter-aspect-order: 2
+    time-limiter-aspect-order: 1
     instances:
       productService:
         timeout-duration: 5s
         cancel-running-future: true
 
-
   retry:
-    retry-aspect-order: 3
+    retry-aspect-order: 4
     instances:
       productService:
         max-attempts: 3                     # max number of retry calls to the method
@@ -35,7 +34,7 @@ resilience4j:
           - java.lang.IllegalArgumentException
 
   circuitbreaker:
-    circuit-breaker-aspect-order: 1
+    circuit-breaker-aspect-order: 3
     instances:
       productService:
         base-config: default
@@ -54,13 +53,15 @@ resilience4j:
         event-consumer-buffer-size: 10    # size of buffer that stores events for monitoring only not the sliding window itself
 
   ratelimiter:
+    rate-limiter-aspect-order: 2
     instances:
       productService:
-        limit-for-period: 10
-        limit-refresh-period: 1s
-        timeout-duration: 2
         register-health-indicator: true
-        event-consumer-buffer-size: 100
+        limit-for-period: 5               # 10 max request
+        limit-refresh-period: 1s          # refill the bucket per second
+        timeout-duration: 500ms           # time that the request will wait for the token to be available, otherwise -> fallback
+        event-consumer-buffer-size: 100   # maximum number of events stored for consumption (metrics, logging).
+
 
 
 
@@ -76,3 +77,6 @@ management:
   health:
     circuitbreakers:
       enabled: true
+    ratelimiters:
+      enabled: true
+

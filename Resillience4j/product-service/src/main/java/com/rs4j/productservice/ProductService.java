@@ -13,13 +13,13 @@ public class ProductService {
 
     public String getProduct() {
         log.info("Product Service - getProduct: " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
-//        throw new RuntimeException();
-        try {
-
-            Thread.sleep(6000);
-        } catch (Exception e) {
-            System.out.println(e.getMessage());
-        }
-        return "Soap";
+        throw new RuntimeException();
+//        try {
+//
+//            Thread.sleep(6000);
+//        } catch (Exception e) {
+//            System.out.println(e.getMessage());
+//        }
+//        return "Soap";
     }
 }
